@@ -1,0 +1,138 @@
+# Õhtusöögi soovitusäpp
+
+Iga päev üks õhtusöögi soovitus, mis õpib sinu hinnangutest. Retseptid kraabitakse
+rimi.ee retseptide sektsioonist, soovitusloogika on reeglipõhine kaalusüsteem
+(~15-20% pakkumistest on "avastamine").
+
+Teostatud vastavalt failile [`toidu-app-plaan.md`](./toidu-app-plaan.md).
+
+## Struktuur
+
+```
+toidu-app/
+├── apps/
+│   ├── web/          React + TS + Vite frontend
+│   ├── api/          Express API (Prisma ei saa brauseris joosta)
+│   └── scraper/      Node + TS scraper CLI (Cheerio)
+├── packages/
+│   ├── db/           Prisma skeem + migratsioonid + klient
+│   └── recommender/  soovitusloogika (kaalud, skoorimine, avastamine)
+└── package.json      npm workspaces root
+```
+
+## Alustamine
+
+```bash
+npm install
+npm run db:migrate          # loob packages/db/prisma/dev.db
+npm run scrape -- --site=rimi --category=ohtusook --pages=5
+npm run dev                 # API :3001 + veeb :5173
+```
+
+Ava http://localhost:5173.
+
+Kui `npm run dev` kahte protsessi korraga ei käivita, käivita eraldi:
+`npm run api` ja `npm run web`.
+
+## Scraper
+
+Käsitsi käivitatav, mitte cron. Kontrollib enne alustamist `robots.txt`-i,
+teeb päringud järjest (vaikimisi 1,5 s pausiga), realistliku User-Agentiga.
+Üks vigane leht ei katkesta jooksu. Salvestus on idempotentne `sourceUrl` peal —
+uuesti jooksutamine uuendab olemasolevaid kirjeid, ei tekita duplikaate.
+
+```bash
+npm run scrape -- --help
+npm run scrape -- --site=rimi --category=ohtusook
+npm run scrape -- --site=rimi --all-categories
+npm run scrape -- --site=rimi --category=ohtusook --pages=1 --limit=5 --dry-run
+```
+
+| Argument | Tähendus |
+| --- | --- |
+| `--check=<url>` | Uue saidi eelkontroll, vt allpool |
+| `--site=<nimi>` | Adapter (praegu `rimi`) |
+| `--category=<nimi>` | Üks kategooria, nt `ohtusook`, `lounasook`, `supid`, `pasta` |
+| `--all-categories` | Adapteri vaikimisi kategooriad |
+| `--pages=<n>` | Mitu listing-lehte maksimaalselt (vaikimisi 50) |
+| `--limit=<n>` | Retseptide ülempiir kategooria kohta |
+| `--delay=<ms>` | Paus päringute vahel |
+| `--dry-run` | Näita tulemust, ära kirjuta andmebaasi |
+| `--skip-details` | Ainult listingu andmed, alalehte ei laeta |
+| `--skip-existing` | Juba salvestatud retseptid jäetakse vahele |
+
+### Uue saidi lisamine
+
+Kõigepealt eelkontroll (plaani p. 5.1) — robots.txt, renderdustüüp, WP REST API,
+JSON-LD tugi ja paginatsioon:
+
+```bash
+npm run scrape -- --check=https://umami.ee/retseptid/
+```
+
+Seejärel implementeeri `SiteAdapter` (`apps/scraper/src/types.ts`) ja registreeri
+see failis `apps/scraper/src/adapters/index.ts`. Põhiloogikat (`scrape.ts`)
+puutuda pole vaja.
+
+Kõik 20 kandidaatlehte on üle vaadatud — tulemused ja soovitatav järjekord on
+plaani punktis 5.2. Lühidalt: ainult Rimil on schema.org `Recipe` JSON-LD, seega
+iga uus adapter vajab oma selektoreid. Enamik Eesti retseptilehti on WordPressil
+avatud REST API-ga (`/wp-json/wp/v2/...`), mis on HTML-i parsimisest töökindlam.
+
+Testid ilma võrguühenduseta: `npm test -w @toidu/scraper`.
+
+Rimi lehed on tavaline server-renderdatud HTML, seega Cheerio piisab —
+Playwrightit/Puppeteeri pole vaja. Retseptide alalehtedel on schema.org
+`Recipe` JSON-LD, mida parser eelistab CSS-selektoritele (stabiilsem);
+selektorid on varuvariandiks alles.
+
+## Soovitusloogika
+
+`packages/recommender`, testitav ilma andmebaasita: `npm test -w @toidu/recommender`.
+
+- Retseptist tuletatakse tunnused kujul `cuisine:aasia`, `mainIngredient:kana`,
+  `difficulty:lihtne`, `prepTime:21-40`, `lifestyle:vegan`.
+- `UserProfile.preferenceWeights` hoiab iga tunnuse kaalu, algväärtus 0.5.
+- Meeldis → +0.1 (lagi 1.0), ei meeldinud → −0.1 (põrand 0.0).
+- Retsepti skoor = tema tunnuste kaalude keskmine.
+- Valik: ~82% ajast top 20% hulgast, ~18% ajast juhuslikult ülejäänute seast.
+- Viimase 14 päeva soovitusi ja juba hinnatud retsepte ei korrata.
+
+Rakenduses näitab nupp "Miks see soovitus?" retsepti skoori ja iga tunnuse kaalu,
+nii et süsteemi õppimine on nähtav.
+
+## API
+
+| Endpoint | Kirjeldus |
+| --- | --- |
+| `GET /api/recommendation` | Päeva soovitus (`?refresh=1` sunnib uue) |
+| `POST /api/ratings` | `{ recipeId, liked }` — salvestab hinnangu ja uuendab kaalusid |
+| `GET /api/ratings` | Hinnangute ajalugu |
+| `GET /api/profile` | Õpitud kaalud + statistika |
+| `GET /api/recipes` | Retseptide nimekiri (`?search=`) |
+| `GET /api/health` | Retseptide arv ja andmebaasi asukoht |
+
+Kasutaja on esialgu kõva-koodiga `default-user`. Kõik endpointid võtavad
+`?userId=` parameetrit, nii et pere-profiilide lisamine tähendab hiljem ainult
+kasutaja valimist frontendis, mitte andmemudeli muutmist.
+
+## Andmebaas
+
+SQLite Prisma kaudu: `packages/db/prisma/dev.db`.
+Postgresile kolimiseks piisab `schema.prisma` `provider`-i vahetusest ja uuest
+migratsioonist — JSON-stringidena hoitavad väljad (`ingredients`,
+`lifestyleTags`, `preferenceWeights`) saab siis päris `Json`-tüübiks teha.
+
+`npm run db:studio` avab andmete sirvimise.
+
+Plaani skeemile on lisatud üks mudel: `Suggestion` (kasutaja + päev + retsept).
+Ilma selleta ei saa täita nõuet "väldi viimase N päeva jooksul juba pakutud
+retsepte" ja päeva soovitus muutuks igal lehe värskendusel.
+
+## Õiguslik märkus
+
+Isiklikuks kasutamiseks. `robots.txt` lubab hetkel `/retseptid` kraapimist
+(keelatud on `/admin/`, `/search?q=*`, `/checkout`, `/account`, `/cart/`) —
+scraper kontrollib seda igal käivitusel ja katkestab, kui reeglid muutuvad.
+Pilte ei laeta alla, viidatakse Rimi URL-idele, ja iga retsepti juures on
+allikaviide.

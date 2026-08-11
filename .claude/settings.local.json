@@ -1,0 +1,40 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm -v)",
+      "Bash(curl -s -m 20 -A \"Mozilla/5.0\" https://www.rimi.ee/robots.txt)",
+      "Bash(curl -s -m 30 -A \"Mozilla/5.0 \\(Windows NT 10.0; Win64; x64\\)\" -o listing.html -w \"%{http_code} %{size_download}\\\\n\" \"https://www.rimi.ee/retseptid/ohtusook\")",
+      "Bash(python -c ' *)",
+      "Bash(curl -s -m 30 -A \"Mozilla/5.0 \\(Windows NT 10.0; Win64; x64\\)\" -o recipe.html -w \"%{http_code} %{size_download}\\\\n\" \"https://www.rimi.ee/retseptid/kana-nuudliroog-mangokastmes/16434\")",
+      "Bash(curl -s -I -m 20 -A \"Mozilla/5.0\" \"https://www.rimi.ee/retseptid/ohtusook\")",
+      "Bash(npm install *)",
+      "Bash(npx prisma *)",
+      "Bash(npm test *)",
+      "Bash(npm run *)",
+      "Bash(npx tsc *)",
+      "Bash(curl -s -m 10 http://localhost:3001/api/health)",
+      "Bash(curl -s -m 10 http://localhost:3001/api/recommendation -o rec.json)",
+      "Bash(node -e ' *)",
+      "Bash(curl -s -m 10 -X POST http://localhost:3001/api/ratings -H 'Content-Type: application/json' -d '{\"recipeId\":\"__TRACKED_VAR__\",\"liked\":true}')",
+      "Bash(curl -s -m 10 http://localhost:3001/api/profile)",
+      "Bash(curl -s -m 10 http://localhost:3001/api/recommendation)",
+      "Bash(node -e \"let d='';process.stdin.on\\('data',c=>d+=c\\).on\\('end',\\(\\)=>{const r=JSON.parse\\(d\\);console.log\\(r.recipe.title,'| skoor',r.score.toFixed\\(3\\),'| explore',r.explore,'| rank',r.rank+'/'+r.poolSize\\)}\\)\")",
+      "Bash(curl -s -m 3 http://localhost:5173/ -o /dev/null)",
+      "Bash(curl -s -m 10 \"http://localhost:5173/api/recommendation\")",
+      "Bash(mkdir -p pages)",
+      "Bash(node recon.mjs)",
+      "Bash(node detail.mjs)",
+      "Bash(node --input-type=module -e ' *)",
+      "Bash(npx tsx -e ' *)",
+      "Bash(sed -n '/Soovitatav järjekord/,/Kokku \\\\*\\\\*20/p' toidu-app-plaan.md)",
+      "PowerShell(Get-NetTCPConnection *)",
+      "Bash(echo \"--- exit: $? ---\")",
+      "PowerShell(Get-CimInstance *)",
+      "PowerShell(foreach \\($id in 8140,16776\\) { $p = Get-CimInstance Win32_Process -Filter \"ProcessId=$id\"; $gp = Get-CimInstance Win32_Process -Filter \"ProcessId=$\\($p.ParentProcessId\\)\" -ErrorAction SilentlyContinue; $ggp = if \\($gp\\) { Get-CimInstance Win32_Process -Filter \"ProcessId=$\\($gp.ParentProcessId\\)\" -ErrorAction SilentlyContinue }; \"$id -> vanem $\\($p.ParentProcessId\\)=$\\($gp.Name\\) -> vanavanem $\\($gp.ParentProcessId\\)=$\\($ggp.Name\\)  [$\\($ggp.CommandLine -replace '\\\\s+',' '\\)]\" })",
+      "Bash(curl -s -m 8 http://localhost:3001/api/health)",
+      "Bash(curl -s -m 8 -o /dev/null -w \"veeb 5174: HTTP %{http_code}\\\\n\" http://localhost:5174/)",
+      "Bash(curl -s -m 8 \"http://localhost:5174/api/recommendation\")",
+      "Bash(node -e \"let d='';process.stdin.on\\('data',c=>d+=c\\).on\\('end',\\(\\)=>{const r=JSON.parse\\(d\\);console.log\\('proxy laebi:', r.recipe.title\\)}\\)\")"
+    ]
+  }
+}

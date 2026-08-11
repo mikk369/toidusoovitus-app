@@ -1,0 +1,15 @@
+{
+  "name": "@toidu/scraper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/cli.ts",
+    "test": "tsx src/scraper.test.ts",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@toidu/db": "*",
+    "cheerio": "^1.0.0"
+  }
+}

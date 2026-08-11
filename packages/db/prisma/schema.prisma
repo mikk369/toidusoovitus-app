@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Recipe {
+  id              String   @id @default(cuid())
+  sourceSite      String
+  sourceUrl       String   @unique
+  title           String
+  imageUrl        String?
+  prepTimeMinutes Int?
+  difficulty      String? // "Lihtne" | "Keskmine" | "Keeruline"
+  mealType        String? // "õhtusöök" | "lõunasöök" | ...
+  cuisine         String? // "eesti" | "aasia" | "mehhiko" | "vahemeri"
+  mainIngredient  String? // "kana" | "kala" | "sealiha" ...
+  lifestyleTags   String? // JSON-array stringina: ["vegan","gluteenivaba"]
+  ingredients     String? // JSON-array stringina
+  instructions    String?
+  scrapedAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  ratings     Rating[]
+  suggestions Suggestion[]
+
+  @@index([mealType])
+}
+
+model Rating {
+  id        String   @id @default(cuid())
+  recipeId  String
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  userId    String
+  liked     Boolean
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([recipeId])
+}
+
+model UserProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  preferenceWeights String   @default("{}") // JSON: { "cuisine:aasia": 0.8, ... }
+  updatedAt         DateTime @updatedAt
+}
+
+/// Ajalugu, et vältida viimase N päeva jooksul juba pakutud retseptide kordamist (plaani p. 4.5)
+model Suggestion {
+  id        String   @id @default(cuid())
+  recipeId  String
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  userId    String
+  /// Kohaliku päeva võti kujul YYYY-MM-DD — üks soovitus kasutaja kohta päevas
+  day       String
+  /// Kas soovitus tuli "avastamise" harust
+  explore   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, day])
+  @@index([userId, createdAt])
+}
