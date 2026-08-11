@@ -34,7 +34,16 @@
       "Bash(curl -s -m 8 http://localhost:3001/api/health)",
       "Bash(curl -s -m 8 -o /dev/null -w \"veeb 5174: HTTP %{http_code}\\\\n\" http://localhost:5174/)",
       "Bash(curl -s -m 8 \"http://localhost:5174/api/recommendation\")",
-      "Bash(node -e \"let d='';process.stdin.on\\('data',c=>d+=c\\).on\\('end',\\(\\)=>{const r=JSON.parse\\(d\\);console.log\\('proxy laebi:', r.recipe.title\\)}\\)\")"
+      "Bash(node -e \"let d='';process.stdin.on\\('data',c=>d+=c\\).on\\('end',\\(\\)=>{const r=JSON.parse\\(d\\);console.log\\('proxy laebi:', r.recipe.title\\)}\\)\")",
+      "Bash(curl -s -m 25 -A \"Mozilla/5.0 \\(Windows NT 10.0; Win64; x64\\) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36\" \"https://www.jamieoliver.com/robots.txt\")",
+      "Bash(npx tsx *)",
+      "Bash(curl -s -m 10 \"http://localhost:3001/api/recipes?limit=300\")",
+      "Bash(curl -s -m 10 \"http://localhost:3001/api/recommendation?refresh=1\")",
+      "Bash(node -e \"let d='';process.stdin.on\\('data',c=>d+=c\\).on\\('end',\\(\\)=>{const r=JSON.parse\\(d\\);console.log\\(r.recipe.mealType,'|',r.recipe.title\\)}\\);\")",
+      "Bash(curl *)",
+      "Bash(curl -s -m 15 \"http://localhost:3001/api/recipes?limit=300\")",
+      "Bash(curl -s -m 15 http://localhost:3001/api/health)",
+      "Bash(curl -s -m 20 \"http://localhost:3001/api/recipes?limit=300\" -o /dev/null -w \"\")"
     ]
   }
 }

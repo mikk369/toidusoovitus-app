@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { matchesRule } from './robots.js';
 import { classifyCategories, parseDuration, parseIsoDuration, rimiAdapter } from './adapters/rimi.js';
+import { pickCuisine, pickMainIngredient, pickMealType, toRecipe } from './adapters/umami.js';
 
 let failures = 0;
 function test(name: string, fn: () => void) {
@@ -113,6 +114,65 @@ test('retsepti-parser loeb JSON-LD-d', () => {
   assert.equal(recipe.mealType, 'õhtusöök');
   assert.deepEqual(recipe.ingredients, ['500 g kanafilee', '2 tk porgand']);
   assert.equal(recipe.instructions, 'Lõika kana.\n\nPrae pannil.');
+});
+
+// --- Umami (WP REST API) ---
+
+test('Umami: põhiroa kursused annavad õhtusöögi', () => {
+  assert.equal(pickMealType(['pearoad', 'taimetoidud']), 'õhtusöök');
+  assert.equal(pickMealType(['kala ja mereannid']), 'õhtusöök');
+  // "Taimetoidud" üksinda on ikkagi põhiroog
+  assert.equal(pickMealType(['taimetoidud']), 'õhtusöök');
+});
+
+test('Umami: magustoit ja suupiste ei lähe õhtusöögiks', () => {
+  assert.equal(pickMealType(['magustoidud', 'koogid']), 'magustoit');
+  assert.equal(pickMealType(['suupisted', 'taimetoidud']), 'suupiste');
+  assert.equal(pickMealType(['joogid']), 'jook');
+  assert.equal(pickMealType([]), null);
+});
+
+test('Umami: köögist eelistatakse täpsemat piirkonnale', () => {
+  assert.equal(pickCuisine(['euroopa', 'itaalia']), 'itaalia');
+  assert.equal(pickCuisine(['aasia']), 'aasia');
+  assert.equal(pickCuisine(['vahemeremaad']), 'vahemeri'); // ühtlustatud Rimi sõnavaraga
+  assert.equal(pickCuisine([]), null);
+});
+
+test('Umami: põhikomponent tuletatakse kursusest', () => {
+  assert.equal(pickMainIngredient(['liharoad']), 'liha');
+  assert.equal(pickMainIngredient(['kala ja mereannid']), 'kala');
+  assert.equal(pickMainIngredient(['magustoidud']), null);
+});
+
+test('Umami: API-vastusest saab retsepti', () => {
+  const post = {
+    link: 'https://umami.ee/kiire-vokk/',
+    title: { rendered: 'Kiire vokk &#8211; bok choy&#039;ga' },
+    _embedded: {
+      'wp:featuredmedia': [{ source_url: 'https://umami.ee/pilt.jpg' }],
+      'wp:term': [
+        [{ taxonomy: 'course', name: 'Pearoad' }, { taxonomy: 'course', name: 'Taimetoidud' }],
+        [{ taxonomy: 'cuisine', name: 'Aasia' }],
+        [{ taxonomy: 'ingredient', name: 'bok choy' }, { taxonomy: 'ingredient', name: 'sojakastet' }],
+      ],
+    },
+  };
+
+  const recipe = toRecipe(post)!;
+  assert.equal(recipe.sourceSite, 'umami.ee');
+  assert.equal(recipe.title, "Kiire vokk – bok choy'ga"); // HTML-olemid lahti kodeeritud
+  assert.equal(recipe.mealType, 'õhtusöök');
+  assert.equal(recipe.cuisine, 'aasia');
+  assert.equal(recipe.mainIngredient, 'köögiviljad');
+  assert.deepEqual(recipe.lifestyleTags, ['taimetoit']);
+  assert.deepEqual(recipe.ingredients, ['bok choy', 'sojakastet']);
+  assert.equal(recipe.imageUrl, 'https://umami.ee/pilt.jpg');
+});
+
+test('Umami: pealkirjata või lingita kirje jäetakse vahele', () => {
+  assert.equal(toRecipe({ title: { rendered: 'Ilma lingita' } }), null);
+  assert.equal(toRecipe({ link: 'https://umami.ee/x/' }), null);
 });
 
 console.log(failures === 0 ? '\nKõik testid läbitud.' : `\n${failures} test(i) ebaõnnestus.`);

@@ -1,5 +1,5 @@
 import * as cheerio from 'cheerio';
-import type { ListingEntry, ParsedRecipe, SiteAdapter } from '../types.js';
+import type { HtmlSiteAdapter, ListingEntry, ParsedRecipe } from '../types.js';
 
 const BASE = 'https://www.rimi.ee';
 
@@ -206,7 +206,7 @@ export function classifyCategories(categories: string[]) {
   return result;
 }
 
-export const rimiAdapter: SiteAdapter = {
+export const rimiAdapter: HtmlSiteAdapter = {
   siteName: 'rimi.ee',
   categories: { ...RIMI_CATEGORIES },
   defaultCategories: ['ohtusook', 'lounasook', 'supid', 'salatid', 'ahjuroad', 'hautised', 'pasta'],

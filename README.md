@@ -5,6 +5,7 @@ rimi.ee retseptide sektsioonist, soovitusloogika on reeglipõhine kaalusüsteem
 (~15-20% pakkumistest on "avastamine").
 
 Teostatud vastavalt failile [`toidu-app-plaan.md`](./toidu-app-plaan.md).
+Muudatused: [`CHANGELOG.md`](./CHANGELOG.md).
 
 ## Struktuur
 
@@ -45,8 +46,17 @@ uuesti jooksutamine uuendab olemasolevaid kirjeid, ei tekita duplikaate.
 npm run scrape -- --help
 npm run scrape -- --site=rimi --category=ohtusook
 npm run scrape -- --site=rimi --all-categories
+npm run scrape -- --site=umami                  # kogu Umami kataloog (513 retsepti)
+npm run scrape -- --site=umami --skip-details   # kiire: ainult API, ilma juhisteta
 npm run scrape -- --site=rimi --category=ohtusook --pages=1 --limit=5 --dry-run
 ```
+
+**Allikad:**
+
+| `--site` | Meetod | Maht |
+| --- | --- | --- |
+| `rimi` | HTML + schema.org JSON-LD, kategooriate kaupa | 449 õhtusööki |
+| `umami` | WordPress REST API (`/wp-json/wp/v2/recipe`) + juhised HTML-ist | 513 retsepti |
 
 | Argument | Tähendus |
 | --- | --- |
@@ -70,9 +80,16 @@ JSON-LD tugi ja paginatsioon:
 npm run scrape -- --check=https://umami.ee/retseptid/
 ```
 
-Seejärel implementeeri `SiteAdapter` (`apps/scraper/src/types.ts`) ja registreeri
+Seejärel implementeeri sobiv adapter (`apps/scraper/src/types.ts`) ja registreeri
 see failis `apps/scraper/src/adapters/index.ts`. Põhiloogikat (`scrape.ts`)
-puutuda pole vaja.
+puutuda pole vaja. Adaptereid on kaht liiki:
+
+- **`HtmlSiteAdapter`** — `parseListingPage` / `getNextPageUrl` / `parseRecipePage`.
+  Nii töötab Rimi.
+- **`JsonSiteAdapter`** — `fetchPage(url)` toob korraga terve lehetäie valmis
+  retsepte (nt WordPressi REST API) ja valikuline `enrichFromHtml` täiendab neid
+  retsepti enda lehelt. Nii töötab Umami: 513 retsepti tuleb 11 API-päringuga,
+  HTML-i kraapides kuluks 513.
 
 Kõik 20 kandidaatlehte on üle vaadatud — tulemused ja soovitatav järjekord on
 plaani punktis 5.2. Lühidalt: ainult Rimil on schema.org `Recipe` JSON-LD, seega
@@ -97,6 +114,9 @@ selektorid on varuvariandiks alles.
 - Retsepti skoor = tema tunnuste kaalude keskmine.
 - Valik: ~82% ajast top 20% hulgast, ~18% ajast juhuslikult ülejäänute seast.
 - Viimase 14 päeva soovitusi ja juba hinnatud retsepte ei korrata.
+- Päeva soovitus on õhtusöök, seega `magustoit`, `jook` ja `suupiste` jäävad
+  vaikimisi välja (tundmatu toidukorraga retseptid jäävad sisse). Umami kataloogis
+  on 154 magustoitu ja 42 jooki — ilma selle filtrita pakuks äpp õhtusöögiks kooki.
 
 Rakenduses näitab nupp "Miks see soovitus?" retsepti skoori ja iga tunnuse kaalu,
 nii et süsteemi õppimine on nähtav.
@@ -105,7 +125,7 @@ nii et süsteemi õppimine on nähtav.
 
 | Endpoint | Kirjeldus |
 | --- | --- |
-| `GET /api/recommendation` | Päeva soovitus (`?refresh=1` sunnib uue) |
+| `GET /api/recommendation` | Päeva soovitus (`?refresh=1` sunnib uue, `?mealType=magustoit` või `?all=1` muudab valikut) |
 | `POST /api/ratings` | `{ recipeId, liked }` — salvestab hinnangu ja uuendab kaalusid |
 | `GET /api/ratings` | Hinnangute ajalugu |
 | `GET /api/profile` | Õpitud kaalud + statistika |

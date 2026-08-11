@@ -193,7 +193,7 @@ keela retseptide sektsiooni.
 | 9 | Valio | https://www.valio.ee/retseptid/ | JS | ⚠️ robots.txt keelab `/api/` — **jäta vahele** | Tootja |
 | 10 | Miaspiration | https://www.miaspiration.com/retseptid/ | Server (WP) | Cheerio | Isiklik blogi |
 | 11 | Kreeta Maitsed | https://www.kreetamaitsed.ee/retseptid/ | Server (WP) | WP REST API; pood+blogi segamini | Isiklik blogi |
-| 12 | Umami | https://umami.ee/retseptid/ | Server (WP) | ⭐ **WP REST API** `/wp-json/wp/v2/recipe` — **513 retsepti** | Toiduportaal |
+| 12 | Umami | https://umami.ee/retseptid/ | Server (WP) | ✅ **Tehtud** — WP REST API `/wp-json/wp/v2/recipe`, **513 retsepti** | Toiduportaal |
 | 13 | E-Piim | https://www.epiim.ee/retseptid/ | Server (WP) | ⭐ **WP REST API** `/wp-json/wp/v2/retseptid`; HTML-is ka `.recipe_time`, `.recipe_difficulty` | Tootja |
 | 14 | Balbiino | https://www.balbiino.ee/kategooriad_retseptid2/koik-retseptid/ | Server (WP) | WP REST API; magustoidud/jäätis | Tootja |
 | 15 | Foodstudio | https://foodstudio.ee/tooted/recipes/ | Server (WP) | Cheerio — 241 linki ühel lehel, paginatsiooni pole | Tootja |
@@ -205,7 +205,10 @@ keela retseptide sektsiooni.
 
 **Soovitatav järjekord adapterite kirjutamiseks:**
 
-1. **Umami** (513 retsepti, oma `recipe` post type, üks REST-päring annab kõik) — parim tootlus vaeva kohta
+1. ~~**Umami**~~ — tehtud. Kinnitust leidsid: `course`/`cuisine`/`ingredient` taksonoomiad tulevad
+   `?_embed`-iga kaasa, seega koostisained saab API-st. Ainult valmistusjuhised tuleb
+   retsepti lehelt juurde korjata (kaks küljendust: `.single-recipe-content` ja
+   `.entry-content`). Valmistusaega ega raskusastet Umami ei avalda.
 2. **E-Piim** (oma `retseptid` post type REST API-s — sama muster mis Umamil)
 3. **Naputoit** (WP Recipe Maker annab koostisained ja sammud struktureeritult)
 4. **Tallegg**, **Foodstudio**, **Anora** — server-renderdatud tootjalehed, madal õiguslik risk, aga iga adapter vajab oma selektoreid

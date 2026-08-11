@@ -22,6 +22,14 @@ const PORT = Number(process.env.PORT ?? 3001);
 /** Mitme päeva jooksul ei korrata juba pakutud retsepti (plaani p. 4.5). */
 const NO_REPEAT_DAYS = 14;
 
+/**
+ * Päeva soovitus on õhtusöök, seega magustoidud, joogid ja suupisted jäävad
+ * vaikimisi välja. Tundmatu toidukorraga (null) retseptid jäävad sisse, et
+ * mitte kaotada neid, mille silte allikas ei avaldanud.
+ * Ülekirjutatav: `?mealType=magustoit` või `?all=1`.
+ */
+const NON_DINNER_MEAL_TYPES = ['magustoit', 'jook', 'suupiste'];
+
 app.use(cors());
 app.use(express.json());
 
@@ -82,8 +90,13 @@ app.get('/api/recommendation', asyncRoute(async (req, res) => {
   const rated = await prisma.rating.findMany({ where: { userId }, select: { recipeId: true } });
   const excludeIds = new Set([...recent.map((r) => r.recipeId), ...rated.map((r) => r.recipeId)]);
 
+  const includeAll = req.query.all === '1' || req.query.all === 'true';
   const recipes = await prisma.recipe.findMany({
-    where: mealType ? { mealType } : undefined,
+    where: mealType
+      ? { mealType }
+      : includeAll
+        ? undefined
+        : { OR: [{ mealType: null }, { mealType: { notIn: NON_DINNER_MEAL_TYPES } }] },
   });
 
   const result = recommend(recipes, weights, { excludeIds });

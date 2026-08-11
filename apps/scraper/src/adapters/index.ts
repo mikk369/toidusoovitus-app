@@ -1,9 +1,11 @@
 import type { SiteAdapter } from '../types.js';
 import { rimiAdapter } from './rimi.js';
+import { umamiAdapter } from './umami.js';
 
 /** Uue saidi lisamiseks: implementeeri SiteAdapter ja registreeri siin. */
 export const adapters: Record<string, SiteAdapter> = {
   rimi: rimiAdapter,
+  umami: umamiAdapter,
 };
 
 export function getAdapter(name: string): SiteAdapter {
@@ -14,4 +16,4 @@ export function getAdapter(name: string): SiteAdapter {
   return adapter;
 }
 
-export { rimiAdapter };
+export { rimiAdapter, umamiAdapter };

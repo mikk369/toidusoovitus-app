@@ -1,7 +1,17 @@
 import { fetchHtml, sleep } from './http.js';
 import { isAllowedByRobots } from './robots.js';
 import { upsertRecipe } from './store.js';
-import type { ListingEntry, ParsedRecipe, SiteAdapter } from './types.js';
+import { isJsonAdapter, type ListingEntry, type ParsedRecipe, type SiteAdapter } from './types.js';
+
+/**
+ * Üks kandidaat listingust: HTML-adapteril on käes vaid kirje, JSON-adapteril
+ * juba peaaegu valmis retsept.
+ */
+interface Candidate {
+  url: string;
+  entry?: ListingEntry;
+  prefetched?: ParsedRecipe;
+}
 
 export interface ScrapeOptions {
   adapter: SiteAdapter;
@@ -51,9 +61,18 @@ export async function scrapeCategory(options: ScrapeOptions): Promise<ScrapeStat
 
   while (pageUrl && stats.pages < maxPages) {
     log(`\n[leht ${stats.pages + 1}] ${pageUrl}`);
-    let html: string;
+    let candidates: Candidate[];
+    let nextUrl: string | null;
     try {
-      html = await fetchHtml(pageUrl);
+      if (isJsonAdapter(adapter)) {
+        const page = await adapter.fetchPage(pageUrl);
+        candidates = page.recipes.map((recipe) => ({ url: recipe.sourceUrl, prefetched: recipe }));
+        nextUrl = page.nextUrl;
+      } else {
+        const html = await fetchHtml(pageUrl);
+        candidates = adapter.parseListingPage(html, pageUrl).map((entry) => ({ url: entry.url, entry }));
+        nextUrl = adapter.getNextPageUrl(html, pageUrl);
+      }
     } catch (error) {
       // Üks vigane leht ei tohi tervet scrape'i katkestada (plaani p. 3.3)
       stats.errors.push({ url: pageUrl, message: (error as Error).message });
@@ -61,24 +80,22 @@ export async function scrapeCategory(options: ScrapeOptions): Promise<ScrapeStat
       break;
     }
     stats.pages++;
+    log(`  leitud ${candidates.length} retsepti`);
 
-    const entries = adapter.parseListingPage(html, pageUrl);
-    log(`  leitud ${entries.length} retsepti-linki`);
-
-    for (const entry of entries) {
+    for (const candidate of candidates) {
       if (limit != null && stats.found >= limit) break;
-      if (seen.has(entry.url)) continue;
-      seen.add(entry.url);
+      if (seen.has(candidate.url)) continue;
+      seen.add(candidate.url);
       stats.found++;
 
-      if (skipExisting?.has(entry.url)) {
+      if (skipExisting?.has(candidate.url)) {
         stats.skipped++;
-        log(`  · vahele (juba olemas): ${entry.title ?? entry.url}`);
+        log(`  · vahele (juba olemas): ${candidate.entry?.title ?? candidate.prefetched?.title ?? candidate.url}`);
         continue;
       }
 
       try {
-        const recipe = await scrapeRecipe(adapter, entry, { delayMs, skipDetails });
+        const recipe = await scrapeRecipe(adapter, candidate, { delayMs, skipDetails });
         if (dryRun) {
           log(`  ~ [dry-run] ${describe(recipe)}`);
           continue;
@@ -87,8 +104,8 @@ export async function scrapeCategory(options: ScrapeOptions): Promise<ScrapeStat
         stats[result === 'created' ? 'created' : 'updated']++;
         log(`  ${result === 'created' ? '+' : '↻'} ${describe(recipe)}`);
       } catch (error) {
-        stats.errors.push({ url: entry.url, message: (error as Error).message });
-        console.error(`  VIGA ${entry.url}: ${(error as Error).message}`);
+        stats.errors.push({ url: candidate.url, message: (error as Error).message });
+        console.error(`  VIGA ${candidate.url}: ${(error as Error).message}`);
       }
     }
 
@@ -97,7 +114,6 @@ export async function scrapeCategory(options: ScrapeOptions): Promise<ScrapeStat
       break;
     }
 
-    const nextUrl = adapter.getNextPageUrl(html, pageUrl);
     pageUrl = nextUrl;
     if (pageUrl) await sleep(delayMs);
   }
@@ -107,9 +123,19 @@ export async function scrapeCategory(options: ScrapeOptions): Promise<ScrapeStat
 
 async function scrapeRecipe(
   adapter: SiteAdapter,
-  entry: ListingEntry,
+  candidate: Candidate,
   opts: { delayMs: number; skipDetails?: boolean },
 ): Promise<ParsedRecipe> {
+  // JSON-adapter: retsept on juba käes, alaleht annab juurde ainult juhised
+  if (isJsonAdapter(adapter)) {
+    const base = candidate.prefetched!;
+    if (opts.skipDetails || !adapter.enrichFromHtml) return base;
+    await sleep(opts.delayMs);
+    const html = await fetchHtml(candidate.url);
+    return adapter.enrichFromHtml(html, candidate.url, base);
+  }
+
+  const entry = candidate.entry!;
   if (opts.skipDetails) {
     return {
       sourceSite: adapter.siteName,
