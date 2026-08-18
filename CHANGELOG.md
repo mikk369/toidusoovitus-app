@@ -45,6 +45,10 @@ Vorming järgib [Keep a Changelog](https://keepachangelog.com/et/1.1.0/) põhim�
   `AUTH_PASSWORD_HASH`-i väärtuse, et avatekstis parool ei peaks kuhugi jääma.
 - **`.env.example`** — serveri seadistuse mall (`AUTH_USER`,
   `AUTH_PASSWORD_HASH`, `SESSION_SECRET`, `DATABASE_URL`).
+- **`npm run db:deploy`** ja **`npm run db:status`** — juurpaketti lisatud
+  `prisma.schema` viide, seega migratsioone saab jooksutada repo juurest ilma
+  `--schema packages/db/prisma/schema.prisma` liputa. Juur on ka ainus koht,
+  kust Prisma CLI leiab `.env` faili.
 - **`ecosystem.config.cjs`** — pm2 seadistus (`pm2 start ecosystem.config.cjs`).
   Tee tuleb `__dirname`-ist, seega faili ei pea serveri kausta järgi muutma.
   `instances: 1`, sest SQLite kannatab ainult üht kirjutajat.

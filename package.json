@@ -10,6 +10,8 @@
   "scripts": {
     "db:generate": "npm run generate -w @toidu/db",
     "db:migrate": "npm run migrate -w @toidu/db",
+    "db:deploy": "prisma migrate deploy",
+    "db:status": "prisma migrate status",
     "db:studio": "npm run studio -w @toidu/db",
     "scrape": "npm run start -w @toidu/scraper --",
     "api": "npm run dev -w @toidu/api",
@@ -22,5 +24,8 @@
     "concurrently": "^9.1.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
+  },
+  "prisma": {
+    "schema": "packages/db/prisma/schema.prisma"
   }
 }
