@@ -1,8 +1,6 @@
 import { prisma, parseWeights } from '@toidu/db';
 import type { Weights } from '@toidu/recommender';
 
-export const DEFAULT_USER_ID = 'default-user';
-
 export async function loadWeights(userId: string): Promise<Weights> {
   const profile = await prisma.userProfile.findUnique({ where: { userId } });
   return parseWeights(profile?.preferenceWeights);

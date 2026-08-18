@@ -25,6 +25,25 @@ Vorming järgib [Keep a Changelog](https://keepachangelog.com/et/1.1.0/) põhim�
   paginatsiooni päiste (`X-WP-TotalPages`) lugemiseks.
 - 6 uut testi Umami kaardistusloogikale (toidukord, köök, põhikomponent,
   API-vastuse teisendus). Kokku 17 scraperi testi.
+- **Paroolikaitse** (`apps/api/src/auth.ts`) — üks jagatud konto, et avalikku
+  URL-i leidnud võõras ei saaks toite hinnata. Väliseid teeke ei lisandunud:
+  Node `crypto` teeb nii parooliräsi (scrypt, juhuslik sool) kui ka
+  seansiküpsise allkirja (HMAC-SHA256). Küpsis on `httpOnly`, produktsioonis
+  `secure`, kehtib 30 päeva; parooli- ja allkirjavõrdlus käivad
+  `timingSafeEqual`-iga. Sisselogimiskatseid on lubatud 10 IP kohta 15 minutis.
+- **Uued endpointid** `/api/me`, `/api/login`, `/api/logout`. Need
+  registreeritakse enne väravat `app.use('/api', requireAuth)`, millest edasi on
+  kõik ülejäänud lukus.
+- **Sisselogimisvorm** veebiliideses koos "Logi välja" nupuga. 401 ükskõik
+  millisest päringust viskab kasutaja vormi tagasi, nii et aegunud seanss ei
+  näita katkiseid vaateid.
+- **`apps/api/src/env.ts`** — loeb repo juurest `.env` faili (~20 rida, ilma
+  `dotenv`-ita). Juba seatud keskkonnamuutujaid üle ei kirjutata, seega pm2 või
+  süsteemi keskkond võidab alati faili.
+- **`npm run hash-password -w @toidu/api -- "parool"`** — genereerib
+  `AUTH_PASSWORD_HASH`-i väärtuse, et avatekstis parool ei peaks kuhugi jääma.
+- **`.env.example`** — serveri seadistuse mall (`AUTH_USER`,
+  `AUTH_PASSWORD_HASH`, `SESSION_SECRET`, `DATABASE_URL`).
 
 ### Muudetud
 
@@ -39,6 +58,24 @@ Vorming järgib [Keep a Changelog](https://keepachangelog.com/et/1.1.0/) põhim�
 - Umami köökidest eelistatakse täpsemat laiale piirkonnale ("Euroopa + Itaalia"
   → `itaalia`) ja `Vahemeremaad` ühtlustatakse Rimi sõnavaraga (`vahemeri`), et
   õpitud kaalud kanduks saitide vahel üle.
+- **Vaikimisi kasutaja on nüüd `toidu`** (varem `default-user`), seatav
+  `AUTH_USER`-iga. Varasemad `default-user` alla salvestatud hinnangud jäävad
+  andmebaasi alles, aga uue kasutaja ajaloos neid ei näe — soovi korral saab
+  need üle tõsta `UPDATE Rating SET userId='toidu'` (sama `UserProfile` ja
+  `Suggestion` tabelites).
+- `cors` sõltuvus eemaldatud. Frontend ja API on nginxi taga sama päritolu,
+  varasem `app.use(cors())` lubas aga igal võõral saidil API-t kutsuda.
+
+### Turvalisus
+
+- **Kasutaja tuvastatakse ainult allkirjastatud seansiküpsisest.** Varem luges
+  `userIdOf()` väärtuse päringu parameetrist või kehast
+  (`?userId=` / `body.userId`), mis tähendas, et igaüks sai kirjutada suvalise
+  kasutaja profiili alla või jõuda `default-user`-ini lihtsalt parameetrit ära
+  jättes. Nüüd tuleb `userId` üksnes küpsisest ja päringu parameetrit ei
+  usaldata.
+- `/api/health` on samuti värava taga — see avaldas retseptide arvu ja
+  andmebaasifaili absoluutse tee.
 
 ### Teadaolevad piirangud
 

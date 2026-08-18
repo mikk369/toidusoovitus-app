@@ -2,8 +2,8 @@
  * Väike lokaalne API frontendi ja andmebaasi vahel (plaani p. 7.9).
  * Prisma ei saa brauseris joosta, seega käib React siit läbi.
  */
+import './env.js'; // enne kõike muud, et konfiguratsioon jõuaks kohale
 import express from 'express';
-import cors from 'cors';
 import { prisma, databaseFile } from '@toidu/db';
 import {
   describeFeature,
@@ -13,7 +13,19 @@ import {
   topPreferences,
   updateWeightsForRecipe,
 } from '@toidu/recommender';
-import { DEFAULT_USER_ID, loadWeights, saveWeights, todayKey } from './profile.js';
+import { loadWeights, saveWeights, todayKey } from './profile.js';
+import {
+  DEFAULT_USER_ID,
+  checkPassword,
+  clearFailures,
+  clearSessionCookie,
+  recordFailure,
+  requireAuth,
+  sessionUser,
+  setSessionCookie,
+  tooManyAttempts,
+  warnAboutWeakConfig,
+} from './auth.js';
 import { serializeRecipe } from './serialize.js';
 
 const app = express();
@@ -30,19 +42,59 @@ const NO_REPEAT_DAYS = 14;
  */
 const NON_DINNER_MEAL_TYPES = ['magustoit', 'jook', 'suupiste'];
 
-app.use(cors());
 app.use(express.json());
 
-const userIdOf = (req: express.Request): string =>
-  (typeof req.query.userId === 'string' && req.query.userId) ||
-  (typeof req.body?.userId === 'string' && req.body.userId) ||
-  DEFAULT_USER_ID;
+/**
+ * Kasutaja tuleb ainult allkirjastatud seansiküpsisest — päringu parameetrit
+ * ei usaldata, muidu saaks igaüks `?userId=` kaudu võõra profiili alla kirjutada.
+ */
+const userIdOf = (req: express.Request): string => req.userId ?? DEFAULT_USER_ID;
 
 const asyncRoute =
   (handler: (req: express.Request, res: express.Response) => Promise<unknown>): express.RequestHandler =>
   (req, res, next) => {
     handler(req, res).catch(next);
   };
+
+/* ----------------------------------------------------------- sisselogimine */
+
+/** Kas seanss kehtib? Frontend küsib seda käivitusel. */
+app.get('/api/me', (req, res) => {
+  const userId = sessionUser(req);
+  if (!userId) return res.status(401).json({ error: 'Sisselogimine on vajalik' });
+  res.json({ userId });
+});
+
+app.post('/api/login', (req, res) => {
+  const ip = req.ip ?? 'unknown';
+  if (tooManyAttempts(ip)) {
+    return res.status(429).json({ error: 'Liiga palju katseid. Proovi 15 minuti pärast uuesti.' });
+  }
+
+  const { password } = req.body ?? {};
+  if (typeof password !== 'string' || !password) {
+    return res.status(400).json({ error: 'Parool on puudu' });
+  }
+
+  if (!checkPassword(password)) {
+    recordFailure(ip);
+    return res.status(401).json({ error: 'Vale parool' });
+  }
+
+  clearFailures(ip);
+  setSessionCookie(res, DEFAULT_USER_ID);
+  res.json({ userId: DEFAULT_USER_ID });
+});
+
+app.post('/api/logout', (_req, res) => {
+  clearSessionCookie(res);
+  res.json({ ok: true });
+});
+
+/** Siit edasi on kõik lukus — /api/me ja /api/login said end enne registreeritud. */
+app.use('/api', requireAuth);
+
+/* ------------------------------------------------------------------ sisu */
 
 app.get('/api/health', asyncRoute(async (_req, res) => {
   const recipes = await prisma.recipe.count();
@@ -227,6 +279,8 @@ app.use((error: Error, _req: express.Request, res: express.Response, _next: expr
   console.error(error);
   res.status(500).json({ error: error.message });
 });
+
+warnAboutWeakConfig();
 
 const server = app.listen(PORT, () => {
   console.log(`API kuulab: http://localhost:${PORT}`);

@@ -6,16 +6,15 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
-    "build": "tsc --noEmit"
+    "build": "tsc --noEmit",
+    "hash-password": "tsx src/hash-password.ts"
   },
   "dependencies": {
     "@toidu/db": "*",
     "@toidu/recommender": "*",
-    "cors": "^2.8.5",
     "express": "^4.21.2"
   },
   "devDependencies": {
-    "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21"
   }
 }

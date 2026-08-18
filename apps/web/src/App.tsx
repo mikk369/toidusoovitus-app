@@ -1,11 +1,35 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api, type Profile, type RatingEntry, type Recommendation } from './api.js';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { api, UnauthorizedError, type Profile, type RatingEntry, type Recommendation } from './api.js';
 import { RecipeCard, RecipeMeta } from './components/RecipeCard.js';
 
 type Tab = 'today' | 'history' | 'profile';
 
 export function App() {
   const [tab, setTab] = useState<Tab>('today');
+  const [authed, setAuthed] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    api
+      .me()
+      .then(() => setAuthed(true))
+      .catch((err: Error) => {
+        if (err instanceof UnauthorizedError) return setAuthed(false);
+        // Muu viga (nt API maas) — lase äpil sisse, vaated näitavad oma veateate.
+        setAuthed(true);
+      });
+
+    const onUnauthorized = () => setAuthed(false);
+    window.addEventListener('toidu:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('toidu:unauthorized', onUnauthorized);
+  }, []);
+
+  const logout = async () => {
+    await api.logout().catch(() => undefined);
+    setAuthed(false);
+  };
+
+  if (authed === null) return <p className="status">Kontrollin seanssi…</p>;
+  if (!authed) return <LoginView onSuccess={() => setAuthed(true)} />;
 
   return (
     <div className="app">
@@ -30,6 +54,9 @@ export function App() {
               {label}
             </button>
           ))}
+          <button className="tab tab--logout" onClick={() => void logout()}>
+            Logi välja
+          </button>
         </nav>
       </header>
 
@@ -38,6 +65,52 @@ export function App() {
         {tab === 'history' && <HistoryView />}
         {tab === 'profile' && <ProfileView />}
       </main>
+    </div>
+  );
+}
+
+function LoginView({ onSuccess }: { onSuccess: () => void }) {
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api.login(password);
+      setPassword('');
+      onSuccess();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="app app--login">
+      <form className="login" onSubmit={(event) => void submit(event)}>
+        <h1>Mida täna õhtuks?</h1>
+        <p className="subtitle">Sisesta parool, et jätkata.</p>
+
+        <input
+          className="login__input"
+          type="password"
+          value={password}
+          autoFocus
+          autoComplete="current-password"
+          placeholder="Parool"
+          onChange={(event) => setPassword(event.target.value)}
+        />
+
+        {error && <p className="status status--error">{error}</p>}
+
+        <button className="button button--like" type="submit" disabled={busy || !password}>
+          {busy ? 'Kontrollin…' : 'Sisene'}
+        </button>
+      </form>
     </div>
   );
 }

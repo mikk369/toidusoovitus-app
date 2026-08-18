@@ -338,3 +338,37 @@ h1 {
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+/* --------------------------------------------------------- sisselogimine */
+
+.app--login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 80vh;
+}
+
+.login {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: min(22rem, 100%);
+  text-align: center;
+}
+
+.login__input {
+  padding: 0.75rem 0.9rem;
+  font: inherit;
+  border: 1px solid #d6d3cd;
+  border-radius: 0.6rem;
+}
+
+.login__input:focus {
+  outline: 2px solid #6b8f5e;
+  outline-offset: 1px;
+}
+
+.tab--logout {
+  margin-left: auto;
+  opacity: 0.7;
+}
