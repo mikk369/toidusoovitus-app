@@ -1,7 +1,10 @@
 /**
- * Loeb repo juurest `.env` faili (AUTH_PASSWORD_HASH, SESSION_SECRET, DATABASE_URL).
- * Teeki pole vaja ja juba seatud muutujaid ei kirjutata üle — nii võidab
- * pm2/süsteemi keskkond alati faili.
+ * Loeb repo juurest `.env` faili (DATABASE_URL, AUTH_PASSWORD_HASH, SESSION_SECRET).
+ *
+ * Elab `@toidu/db` sees, sest kõik protsessid — api, scraper, testid — käivad
+ * sellest paketist läbi; nii ei saa juhtuda, et scraper kirjutab ühte baasi ja
+ * api loeb teist. Teeki pole vaja ja juba seatud muutujaid ei kirjutata üle,
+ * seega pm2/süsteemi keskkond võidab alati faili.
  */
 import fs from 'node:fs';
 import path from 'node:path';

@@ -2,7 +2,6 @@
  * Väike lokaalne API frontendi ja andmebaasi vahel (plaani p. 7.9).
  * Prisma ei saa brauseris joosta, seega käib React siit läbi.
  */
-import './env.js'; // enne kõike muud, et konfiguratsioon jõuaks kohale
 import express from 'express';
 import { prisma, databaseFile } from '@toidu/db';
 import {

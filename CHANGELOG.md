@@ -37,13 +37,17 @@ Vorming järgib [Keep a Changelog](https://keepachangelog.com/et/1.1.0/) põhim�
 - **Sisselogimisvorm** veebiliideses koos "Logi välja" nupuga. 401 ükskõik
   millisest päringust viskab kasutaja vormi tagasi, nii et aegunud seanss ei
   näita katkiseid vaateid.
-- **`apps/api/src/env.ts`** — loeb repo juurest `.env` faili (~20 rida, ilma
+- **`packages/db/src/env.ts`** — loeb repo juurest `.env` faili (~20 rida, ilma
   `dotenv`-ita). Juba seatud keskkonnamuutujaid üle ei kirjutata, seega pm2 või
-  süsteemi keskkond võidab alati faili.
+  süsteemi keskkond võidab alati faili. Elab `@toidu/db` sees, sest kõik
+  protsessid käivad sellest paketist läbi.
 - **`npm run hash-password -w @toidu/api -- "parool"`** — genereerib
   `AUTH_PASSWORD_HASH`-i väärtuse, et avatekstis parool ei peaks kuhugi jääma.
 - **`.env.example`** — serveri seadistuse mall (`AUTH_USER`,
   `AUTH_PASSWORD_HASH`, `SESSION_SECRET`, `DATABASE_URL`).
+- **`ecosystem.config.cjs`** — pm2 seadistus (`pm2 start ecosystem.config.cjs`).
+  Tee tuleb `__dirname`-ist, seega faili ei pea serveri kausta järgi muutma.
+  `instances: 1`, sest SQLite kannatab ainult üht kirjutajat.
 
 ### Muudetud
 
@@ -65,6 +69,15 @@ Vorming järgib [Keep a Changelog](https://keepachangelog.com/et/1.1.0/) põhim�
   `Suggestion` tabelites).
 - `cors` sõltuvus eemaldatud. Frontend ja API on nginxi taga sama päritolu,
   varasem `app.use(cors())` lubas aga igal võõral saidil API-t kutsuda.
+
+### Parandatud
+
+- **Scraper ja API võisid sattuda eri andmebaasidele.** `.env` lugemine oli
+  algselt `apps/api` sees, seega ainult API nägi `DATABASE_URL`-i; scraper
+  kukkus tagasi vaikimisi failile `packages/db/prisma/dev.db`. Praktikas
+  tähendas see, et serveris kraabitud retseptid läksid ühte faili ja API luges
+  teist — äpp oleks paistnud tühi. Loogika kolis `@toidu/db` paketti, millest
+  käivad läbi kõik protsessid.
 
 ### Turvalisus
 

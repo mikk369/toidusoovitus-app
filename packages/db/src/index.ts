@@ -1,3 +1,4 @@
+import './env.js'; // .env repo juurest — nii api, scraper kui prisma näevad sama baasi
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { PrismaClient } from '@prisma/client';
