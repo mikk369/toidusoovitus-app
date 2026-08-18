@@ -2,5 +2,12 @@ node_modules/
 dist/
 *.db
 *.db-journal
+*.db-wal
+*.db-shm
+
+# Andmebaas ja FTP-ga laaditud failid elavad siin, repost väljas.
+db/*
+!db/.gitkeep
+
 .env
 .DS_Store

@@ -10,6 +10,25 @@ Vorming järgib [Keep a Changelog](https://keepachangelog.com/et/1.1.0/) põhim�
 
 ### Lisatud
 
+- **Serverisse paigaldamine ühe käsuga** ([`DEPLOY.md`](./DEPLOY.md)) — voog on nüüd
+  `git clone` → `npm install` → `npm run setup` → `npm run build` → `npm run db:deploy`
+  → `pm2 start ecosystem.config.cjs`. Uuendamiseks `npm run deploy`
+  (`scripts/deploy.sh`: git pull → npm ci → build → migratsioonid → pm2 reload).
+- **Üks protsess serveerib kogu äppi** (`apps/api/src/server.ts`) — kui
+  `apps/web/dist` on olemas, serveerib API ka valmis ehitatud veebi ja annab
+  tundmatute teede peale `index.html` (SPA-fallback), API-marsruute varjutamata.
+  Serveris pole seega eraldi veebiserverit vaja ja `/api` päringud lähevad
+  samale hostile. Arenduses käitub kõik nagu enne (Vite :5173 proksib :3001).
+- **`npm run setup`** (`scripts/setup.mjs`) — loob `.env` faili `.env.example`
+  põhjal, genereerib `SESSION_SECRET`-i ja räsib parooli
+  (`--user=`, `--password=`, `--force`). Olemasolevaid väärtusi ei kirjutata üle.
+- **`npm run db:export`** (kodus) — teeb baasist `VACUUM INTO`-ga järjepideva
+  koopia `db/upload/recipes.db`, millest hinnangud, õpitud kaalud ja soovituste
+  ajalugu on eemaldatud. Nii saab kraapida kodus ja tulemuse FTP-ga üles laadida.
+- **`npm run db:import`** (serveris) — liidab FTP-ga laaditud `db/incoming.db`
+  retseptid elavasse baasi (`upsert` võtmega `sourceUrl`), **hinnanguid, kaalusid
+  ja soovituste ajalugu puutumata**. Lipud: `--dry-run`, `--file=`, `--replace`
+  (asendab kogu baasi, teeb enne varukoopia).
 - **Umami adapter** (`--site=umami`) — 448 retsepti WordPressi REST API kaudu
   (`/wp-json/wp/v2/recipe`). Üks päring toob 50 retsepti koos pealkirja, pildi,
   koostisainete, `course`- ja `cuisine`-taksonoomiaga, seega kogu kataloogi
@@ -55,6 +74,18 @@ Vorming järgib [Keep a Changelog](https://keepachangelog.com/et/1.1.0/) põhim�
 
 ### Muudetud
 
+- **Andmebaas kolis `packages/db/prisma/dev.db` → `db/toidu.db`** repo juurde.
+  Kaust `db/` on `.gitignore`-s, seega `git pull` ega deploy ei kirjuta baasi
+  kunagi üle ja FTP-ga laaditud failidel on kindel koht.
+  Olemasoleva baasi saab kaasa võtta: `cp packages/db/prisma/dev.db db/toidu.db`.
+- **`DATABASE_URL` suhtelised teed käivad nüüd repo juure suhtes**
+  (`packages/db/src/index.ts`), seega `file:./db/toidu.db` töötab ühtmoodi
+  arvutis ja serveris — absoluutseid teid `.env`-i enam vaja pole.
+  Prisma CLI käib sama loogika jaoks läbi ümbrise `scripts/prisma.mjs`
+  (`db:migrate`, `db:deploy`, `db:status`, `db:studio`), sest Prisma ise
+  lahendaks suhtelise tee skeemi kausta suhtes.
+- Root `package.json`: uued skriptid `setup`, `start`, `deploy`, `db:export`,
+  `db:import`.
 - **Päeva soovitus on nüüd õhtusöögi-põhine.** `GET /api/recommendation` jätab
   vaikimisi välja `magustoit`, `jook` ja `suupiste`; tundmatu toidukorraga
   retseptid jäävad sisse. Ilma selleta oleks äpp hakanud õhtusöögiks kooki

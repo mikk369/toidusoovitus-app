@@ -6,6 +6,7 @@ rimi.ee retseptide sektsioonist, soovitusloogika on reeglipõhine kaalusüsteem
 
 Teostatud vastavalt failile [`toidu-app-plaan.md`](./toidu-app-plaan.md).
 Muudatused: [`CHANGELOG.md`](./CHANGELOG.md).
+Serverisse paigaldamine: [`DEPLOY.md`](./DEPLOY.md).
 
 ## Struktuur
 
@@ -18,6 +19,8 @@ toidu-app/
 ├── packages/
 │   ├── db/           Prisma skeem + migratsioonid + klient
 │   └── recommender/  soovitusloogika (kaalud, skoorimine, avastamine)
+├── scripts/          setup, deploy, andmebaasi eksport/import
+├── db/               SQLite-fail (repost väljas, vt DEPLOY.md)
 └── package.json      npm workspaces root
 ```
 
@@ -25,7 +28,8 @@ toidu-app/
 
 ```bash
 npm install
-npm run db:migrate          # loob packages/db/prisma/dev.db
+npm run setup               # loob .env ja genereerib SESSION_SECRETi
+npm run db:migrate          # loob db/toidu.db
 npm run scrape -- --site=rimi --category=ohtusook --pages=5
 npm run dev                 # API :3001 + veeb :5173
 ```
@@ -138,7 +142,14 @@ kasutaja valimist frontendis, mitte andmemudeli muutmist.
 
 ## Andmebaas
 
-SQLite Prisma kaudu: `packages/db/prisma/dev.db`.
+SQLite Prisma kaudu: `db/toidu.db` repo juures (`.env`: `DATABASE_URL="file:./db/toidu.db"`,
+tee käib repo juure suhtes). Kaust `db/` on `.gitignore`-s, seega `git pull` ei
+kirjuta baasi kunagi üle — ka serveris mitte.
+
+Kraabitud retseptid kodust serverisse: `npm run db:export` teeb puhta koopia
+(`db/upload/recipes.db`, ilma hinnanguteta), laed selle FTP-ga serverisse
+`db/incoming.db`-ks ja seal `npm run db:import` liidab retseptid, hinnanguid
+puutumata. Täpsemalt: [`DEPLOY.md`](./DEPLOY.md).
 Postgresile kolimiseks piisab `schema.prisma` `provider`-i vahetusest ja uuest
 migratsioonist — JSON-stringidena hoitavad väljad (`ingredients`,
 `lifestyleTags`, `preferenceWeights`) saab siis päris `Json`-tüübiks teha.

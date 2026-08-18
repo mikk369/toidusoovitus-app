@@ -2,6 +2,9 @@
  * Väike lokaalne API frontendi ja andmebaasi vahel (plaani p. 7.9).
  * Prisma ei saa brauseris joosta, seega käib React siit läbi.
  */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { prisma, databaseFile } from '@toidu/db';
 import {
@@ -274,6 +277,32 @@ app.get('/api/recipes/:id', asyncRoute(async (req, res) => {
   res.json(serializeRecipe(recipe));
 }));
 
+/* --------------------------------------------- ehitatud veeb (produktsioon) */
+
+/**
+ * Serveris jookseb üks protsess: API ja valmis ehitatud React-äpp samalt pordilt.
+ * Nii pole eraldi veebiserverit vaja ja brauseri `/api` päringud lähevad
+ * automaatselt samale hostile — CORS-i ega proxy't pole.
+ *
+ * Arenduses seda kausta pole: seal serveerib veebi Vite (:5173) ja proksib
+ * `/api` siia. Kaust tekib käsuga `npm run build`.
+ */
+const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'web', 'dist');
+
+if (fs.existsSync(webDist)) {
+  // Vite annab varadele räsiga nimed, seega neid tohib pikalt puhverdada.
+  app.use(express.static(webDist, { index: false, maxAge: '7d' }));
+
+  // SPA: kõik ülejäänud teed annavad index.html-i, aga API-d ei varjuta.
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(webDist, 'index.html'));
+  });
+} else {
+  console.warn(`Veebi build puudub (${webDist}) — serveerin ainult API-t. Tee: npm run build`);
+}
+
 app.use((error: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(error);
   res.status(500).json({ error: error.message });
@@ -282,7 +311,7 @@ app.use((error: Error, _req: express.Request, res: express.Response, _next: expr
 warnAboutWeakConfig();
 
 const server = app.listen(PORT, () => {
-  console.log(`API kuulab: http://localhost:${PORT}`);
+  console.log(`${fs.existsSync(webDist) ? 'Äpp' : 'API'} kuulab: http://localhost:${PORT}`);
   console.log(`Andmebaas:  ${databaseFile}`);
 });
 
