@@ -84,6 +84,11 @@ Vorming järgib [Keep a Changelog](https://keepachangelog.com/et/1.1.0/) põhim�
   Prisma CLI käib sama loogika jaoks läbi ümbrise `scripts/prisma.mjs`
   (`db:migrate`, `db:deploy`, `db:status`, `db:studio`), sest Prisma ise
   lahendaks suhtelise tee skeemi kausta suhtes.
+- **`app.set('trust proxy', 'loopback')`** (`apps/api/src/server.ts`) — reverse
+  proxy taga paistis iga päring tulevat aadressilt `127.0.0.1`, mistõttu
+  sisselogimiskatsete piirang (10 katset 15 min jooksul IP kohta) kehtinuks
+  kõigi külastajate peale korraga. `X-Forwarded-For`-i usaldatakse ainult
+  loopback-aadressilt tulnud päringu puhul, st meie enda proxy'lt.
 - Root `package.json`: uued skriptid `setup`, `start`, `deploy`, `db:export`,
   `db:import`.
 - **Päeva soovitus on nüüd õhtusöögi-põhine.** `GET /api/recommendation` jätab

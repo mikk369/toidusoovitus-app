@@ -44,6 +44,14 @@ const NO_REPEAT_DAYS = 14;
  */
 const NON_DINNER_MEAL_TYPES = ['magustoit', 'jook', 'suupiste'];
 
+/**
+ * Serveris on ees Apache (mod_proxy), seega iga päring paistaks tulevat
+ * aadressilt 127.0.0.1 ja sisselogimiskatsete piirang kehtiks kõigi peale
+ * korraga. `loopback` tähendab: usalda `X-Forwarded-For`-i ainult siis, kui
+ * päring tuli loopback-aadressilt, st meie enda proxy'lt.
+ */
+app.set('trust proxy', process.env.TRUST_PROXY ?? 'loopback');
+
 app.use(express.json());
 
 /**
