@@ -43,7 +43,17 @@
       "Bash(curl *)",
       "Bash(curl -s -m 15 \"http://localhost:3001/api/recipes?limit=300\")",
       "Bash(curl -s -m 15 http://localhost:3001/api/health)",
-      "Bash(curl -s -m 20 \"http://localhost:3001/api/recipes?limit=300\" -o /dev/null -w \"\")"
+      "Bash(curl -s -m 20 \"http://localhost:3001/api/recipes?limit=300\" -o /dev/null -w \"\")",
+      "WebFetch(domain:nami-nami.ee)",
+      "WebSearch",
+      "Bash(cd \"C:/Users/itsal/Desktop/toidusoovitus-app\" && node -e \"\nconst { PrismaClient } = require\\('@prisma/client'\\);\nconst p = new PrismaClient\\(\\);\np.user.findMany\\(\\).then\\(u => { console.log\\('Users:', JSON.stringify\\(u\\)\\); return p.rating.count\\(\\); }\\).then\\(c => { console.log\\('Ratings:', c\\); return p.\\\\$disconnect\\(\\); }\\);\n\" 2>&1)",
+      "Bash(npx kill-port:*)",
+      "Bash(git check-ignore:*)",
+      "Bash(taskkill //F //IM node.exe 2>&1 || true)",
+      "Bash(cd \"C:/Users/itsal/Desktop/toidusoovitus-app/packages/db\" && DATABASE_URL=\"file:./db/toidu.db\" npx prisma migrate dev --name add_favorite_model --create-only 2>&1)",
+      "Bash(cd \"C:/Users/itsal/Desktop/toidusoovitus-app/packages/db\" && DATABASE_URL=\"file:./db/toidu.db\" npx prisma migrate dev --name add_favorite_model 2>&1)",
+      "Bash(cd \"C:/Users/itsal/Desktop/toidusoovitus-app/packages/db\" && DATABASE_URL=\"file:./db/toidu.db\" npx prisma migrate dev --name add_explore_rate 2>&1)",
+      "Bash(cd \"C:/Users/itsal/Desktop/toidusoovitus-app/packages/db\" && DATABASE_URL=\"file:./db/toidu.db\" npx prisma migrate dev --name add_pair_session 2>&1)"
     ]
   }
 }

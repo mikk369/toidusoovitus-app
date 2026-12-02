@@ -7,6 +7,19 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  ratings      Rating[]
+  suggestions  Suggestion[]
+  profile      UserProfile?
+  favorites    Favorite[]
+  pairSwipes   PairSwipe[]
+}
+
 model Recipe {
   id              String   @id @default(cuid())
   sourceSite      String
@@ -26,6 +39,8 @@ model Recipe {
 
   ratings     Rating[]
   suggestions Suggestion[]
+  favorites   Favorite[]
+  pairSwipes  PairSwipe[]
 
   @@index([mealType])
 }
@@ -35,6 +50,7 @@ model Rating {
   recipeId  String
   recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
   userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   liked     Boolean
   createdAt DateTime @default(now())
 
@@ -45,8 +61,53 @@ model Rating {
 model UserProfile {
   id                String   @id @default(cuid())
   userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   preferenceWeights String   @default("{}") // JSON: { "cuisine:aasia": 0.8, ... }
+  exploreRate       Float    @default(0.175) // 0–1, kui tihti pakutakse avastamissoovitusi
   updatedAt         DateTime @updatedAt
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipeId  String
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, recipeId])
+  @@index([userId])
+}
+
+/// SomeYum-stiilis paarisvalik: kaks kasutajat teevad swipe samal retseptikomplektil
+model PairSession {
+  id        String   @id @default(cuid())
+  /// 6-kohaline liitumiskood
+  code      String   @unique
+  user1Id   String
+  user2Id   String?
+  /// "waiting" | "active" | "done"
+  status    String   @default("waiting")
+  /// JSON-massiiv retsepti-ID-dega, mida mõlemad swipe'ivad
+  recipeIds String   @default("[]")
+  createdAt DateTime @default(now())
+
+  swipes PairSwipe[]
+}
+
+model PairSwipe {
+  id        String      @id @default(cuid())
+  sessionId String
+  session   PairSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipeId  String
+  recipe    Recipe      @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  liked     Boolean
+  createdAt DateTime    @default(now())
+
+  @@unique([sessionId, userId, recipeId])
+  @@index([sessionId])
 }
 
 /// Ajalugu, et vältida viimase N päeva jooksul juba pakutud retseptide kordamist (plaani p. 4.5)
@@ -55,6 +116,7 @@ model Suggestion {
   recipeId  String
   recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
   userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Kohaliku päeva võti kujul YYYY-MM-DD — üks soovitus kasutaja kohta päevas
   day       String
   /// Kas soovitus tuli "avastamise" harust

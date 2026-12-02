@@ -1,18 +1,16 @@
 /**
- * Lihtne paroolikaitse: üks jagatud konto (plaani lisa — avalik URL).
+ * Mitmekasutaja paroolikaitse.
  *
- * Väliseid teeke pole vaja — Node `crypto` teeb nii parooliräsi (scrypt)
- * kui ka seansiküpsise allkirja (HMAC).
+ * Kasutajad luuakse CLI kaudu: npm run create-user -w @toidu/api -- <nimi> <parool>
+ * Paroolid hoitakse scrypt-räsina User tabelis.
  */
 import crypto from 'node:crypto';
 import type express from 'express';
+import { prisma } from '@toidu/db';
 
 const COOKIE_NAME = 'toidu_session';
 const SESSION_DAYS = 30;
 const DEV_SECRET = 'dev-only-secret-mitte-kasutada-produktsioonis';
-
-/** Kasutajanimi, mille alla kõik hinnangud ja kaalud salvestuvad. */
-export const DEFAULT_USER_ID = process.env.AUTH_USER ?? 'toidu';
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -38,7 +36,7 @@ function sessionSecret(): string {
 
 /* ------------------------------------------------------------------ parool */
 
-/** Räsib parooli kujule `scrypt:<sool>:<räsi>` (vt `npm run hash-password`). */
+/** Räsib parooli kujule `scrypt:<sool>:<räsi>`. */
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16);
   const hash = crypto.scryptSync(password, salt, 64);
@@ -53,36 +51,21 @@ function verifyHashed(password: string, stored: string): boolean {
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
 
-function verifyPlain(password: string, stored: string): boolean {
-  const a = Buffer.from(password);
-  const b = Buffer.from(stored);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
+/** Dummy scrypt call to prevent timing oracle on nonexistent usernames. */
+const DUMMY_HASH = 'scrypt:0000000000000000000000000000000000000000000000000000000000000000:0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000';
 
 /**
- * Kontrollib parooli. Eelistatud on AUTH_PASSWORD_HASH; AUTH_PASSWORD (avatekst)
- * on mugavusvariant, mis logib produktsioonis hoiatuse.
+ * Kontrollib kasutajanime ja parooli User tabelist.
+ * Tagastab User.id või null.
  */
-export function checkPassword(password: string): boolean {
-  const hashed = process.env.AUTH_PASSWORD_HASH;
-  if (hashed) return verifyHashed(password, hashed);
-
-  const plain = process.env.AUTH_PASSWORD;
-  if (!plain) {
-    throw new Error('AUTH_PASSWORD_HASH ega AUTH_PASSWORD pole seatud — sisselogimine on võimatu.');
+export async function checkCredentials(username: string, password: string): Promise<string | null> {
+  const user = await prisma.user.findUnique({ where: { username } });
+  if (!user) {
+    verifyHashed(password, DUMMY_HASH);
+    return null;
   }
-  return verifyPlain(password, plain);
-}
-
-/** Hoiatab käivitusel, kui seadistus on produktsiooniks liiga lõdv. */
-export function warnAboutWeakConfig(): void {
-  if (!isProduction()) return;
-  if (!process.env.AUTH_PASSWORD_HASH && process.env.AUTH_PASSWORD) {
-    console.warn(
-      'HOIATUS: parool on keskkonnamuutujas avatekstina. Eelista AUTH_PASSWORD_HASH-i:\n' +
-        '  npm run hash-password -w @toidu/api -- "sinu-parool"',
-    );
-  }
+  if (!verifyHashed(password, user.passwordHash)) return null;
+  return user.id;
 }
 
 /* ------------------------------------------------------------------ seanss */

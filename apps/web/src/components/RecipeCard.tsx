@@ -20,14 +20,30 @@ export function RecipeMeta({ recipe }: { recipe: Recipe }) {
   );
 }
 
-export function RecipeCard({ recipe, children }: { recipe: Recipe; children?: React.ReactNode }) {
+export function RecipeCard({ recipe, children, isFavorite, onToggleFavorite }: {
+  recipe: Recipe;
+  children?: React.ReactNode;
+  isFavorite?: boolean;
+  onToggleFavorite?: () => void;
+}) {
   return (
     <article className="card">
       {recipe.imageUrl && (
         <div className="card__image" style={{ backgroundImage: `url(${recipe.imageUrl})` }} role="presentation" />
       )}
       <div className="card__body">
-        <h2>{recipe.title}</h2>
+        <h2>
+          {recipe.title}
+          {onToggleFavorite && (
+            <button
+              className={`favorite-btn${isFavorite ? ' favorite-btn--active' : ''}`}
+              onClick={onToggleFavorite}
+              aria-label={isFavorite ? 'Eemalda lemmikutest' : 'Lisa lemmikuks'}
+            >
+              {isFavorite ? '\u2665' : '\u2661'}
+            </button>
+          )}
+        </h2>
         <RecipeMeta recipe={recipe} />
 
         {recipe.ingredients.length > 0 && (
