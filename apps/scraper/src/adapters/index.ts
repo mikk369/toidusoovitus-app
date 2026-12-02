@@ -1,4 +1,5 @@
 import type { SiteAdapter } from '../types.js';
+import { namiNamiAdapter } from './nami-nami.js';
 import { rimiAdapter } from './rimi.js';
 import { umamiAdapter } from './umami.js';
 
@@ -6,6 +7,7 @@ import { umamiAdapter } from './umami.js';
 export const adapters: Record<string, SiteAdapter> = {
   rimi: rimiAdapter,
   umami: umamiAdapter,
+  'nami-nami': namiNamiAdapter,
 };
 
 export function getAdapter(name: string): SiteAdapter {
@@ -16,4 +18,4 @@ export function getAdapter(name: string): SiteAdapter {
   return adapter;
 }
 
-export { rimiAdapter, umamiAdapter };
+export { rimiAdapter, umamiAdapter, namiNamiAdapter };
