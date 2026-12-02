@@ -1,7 +1,7 @@
 # Õhtusöögi soovitusäpp
 
 Iga päev üks õhtusöögi soovitus, mis õpib sinu hinnangutest. Retseptid kraabitakse
-rimi.ee retseptide sektsioonist, soovitusloogika on reeglipõhine kaalusüsteem
+rimi.ee, umami.ee ja nami-nami.ee lehekülgedelt, soovitusloogika on reeglipõhine kaalusüsteem
 (~15-20% pakkumistest on "avastamine").
 
 Teostatud vastavalt failile [`toidu-app-plaan.md`](./toidu-app-plaan.md).
@@ -52,6 +52,9 @@ npm run scrape -- --site=rimi --category=ohtusook
 npm run scrape -- --site=rimi --all-categories
 npm run scrape -- --site=umami                  # kogu Umami kataloog (513 retsepti)
 npm run scrape -- --site=umami --skip-details   # kiire: ainult API, ilma juhisteta
+npm run scrape -- --site=nami-nami --pages=2000 --delay=500          # kogu nami-nami (~19 000 retsepti)
+npm run scrape -- --site=nami-nami --pages=2000 --delay=300 --skip-details  # kiire: ainult pealkirjad (~10 min)
+npm run scrape -- --site=nami-nami --pages=100 --limit=50 --dry-run  # test
 npm run scrape -- --site=rimi --category=ohtusook --pages=1 --limit=5 --dry-run
 ```
 
@@ -61,6 +64,7 @@ npm run scrape -- --site=rimi --category=ohtusook --pages=1 --limit=5 --dry-run
 | --- | --- | --- |
 | `rimi` | HTML + schema.org JSON-LD, kategooriate kaupa | 449 õhtusööki |
 | `umami` | WordPress REST API (`/wp-json/wp/v2/recipe`) + juhised HTML-ist | 513 retsepti |
+| `nami-nami` | POST-põhine AJAX (`/recipes/getRecipes`) + detailid HTML-ist | ~19 000 retsepti |
 
 | Argument | Tähendus |
 | --- | --- |
@@ -93,7 +97,8 @@ puutuda pole vaja. Adaptereid on kaht liiki:
 - **`JsonSiteAdapter`** — `fetchPage(url)` toob korraga terve lehetäie valmis
   retsepte (nt WordPressi REST API) ja valikuline `enrichFromHtml` täiendab neid
   retsepti enda lehelt. Nii töötab Umami: 513 retsepti tuleb 11 API-päringuga,
-  HTML-i kraapides kuluks 513.
+  HTML-i kraapides kuluks 513. Nami-nami kasutab samuti seda liidest, kuna
+  tema AJAX-endpoint vajab POST-päringut (mitte tavalist GET-lehekülge).
 
 Kõik 20 kandidaatlehte on üle vaadatud — tulemused ja soovitatav järjekord on
 plaani punktis 5.2. Lühidalt: ainult Rimil on schema.org `Recipe` JSON-LD, seega
