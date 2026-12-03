@@ -30,11 +30,23 @@ toidu-app/
 npm install
 npm run setup               # loob .env ja genereerib SESSION_SECRETi
 npm run db:migrate          # loob db/toidu.db
+npm run create-user -w @toidu/api -- kasutajanimi parool   # loo kasutaja
 npm run scrape -- --site=rimi --category=ohtusook --pages=5
 npm run dev                 # API :3001 + veeb :5173
 ```
 
 Ava http://localhost:5173.
+
+## Kasutajate haldus
+
+Kasutajad hoitakse andmebaasis (`User` tabel). Uue kasutaja loomiseks:
+
+```bash
+npm run create-user -w @toidu/api -- <kasutajanimi> <parool>
+```
+
+Paroolid salvestatakse scrypt-räsina. `.env` failis pole enam `AUTH_USER` ega
+`AUTH_PASSWORD_HASH` väärtusi — sisselogimine käib ainult andmebaasi kaudu.
 
 Kui `npm run dev` kahte protsessi korraga ei käivita, käivita eraldi:
 `npm run api` ja `npm run web`.
@@ -141,9 +153,8 @@ nii et süsteemi õppimine on nähtav.
 | `GET /api/recipes` | Retseptide nimekiri (`?search=`) |
 | `GET /api/health` | Retseptide arv ja andmebaasi asukoht |
 
-Kasutaja on esialgu kõva-koodiga `default-user`. Kõik endpointid võtavad
-`?userId=` parameetrit, nii et pere-profiilide lisamine tähendab hiljem ainult
-kasutaja valimist frontendis, mitte andmemudeli muutmist.
+Kasutajad autentitakse andmebaasi `User` tabeli kaudu (scrypt-räsi).
+Seanss hoitakse HMAC-allkirjastatud küpsises (30 päeva).
 
 ## Andmebaas
 
